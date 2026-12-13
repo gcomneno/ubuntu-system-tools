@@ -1,0 +1,2 @@
+# Direct tool version from the last qualifying CI; upgrade with a reviewed PR.
+pre-commit==4.7.0

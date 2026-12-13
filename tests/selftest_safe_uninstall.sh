@@ -19,11 +19,16 @@ FAKEBIN="$TMP/bin"
 FAKEROOT="$TMP/root"
 STATE="$TMP/package-state"
 MUTATIONS="$TMP/mutations"
+# Build fixture paths from a synthetic home base and user identities.
+TEST_HOME_BASE=/home
+TEST_ALICE=alice
+TEST_ALICE_HOME="$TEST_HOME_BASE/$TEST_ALICE"
+TEST_ROOT_HOME="$TEST_HOME_BASE/root"
 mkdir -p "$FAKEBIN" "$FAKEROOT/etc/apt/sources.list.d" "$FAKEROOT/etc/anydesk" \
   "$FAKEROOT/etc/systemd/system/multi-user.target.wants" "$FAKEROOT/etc/xdg/autostart" \
-  "$FAKEROOT/var/lib/gdm3" "$FAKEROOT/var/log" "$FAKEROOT/home/alice/.config/anydesk" \
-  "$FAKEROOT/home/alice/.cache/anydesk" "$FAKEROOT/home/alice/.local/share/anydesk" \
-  "$FAKEROOT/home/alice/.anydesk" "$FAKEROOT$REAL_HOME" \
+  "$FAKEROOT/var/lib/gdm3" "$FAKEROOT/var/log" "${FAKEROOT}${TEST_ALICE_HOME}/.config/anydesk" \
+  "${FAKEROOT}${TEST_ALICE_HOME}/.cache/anydesk" "${FAKEROOT}${TEST_ALICE_HOME}/.local/share/anydesk" \
+  "${FAKEROOT}${TEST_ALICE_HOME}/.anydesk" "$FAKEROOT$REAL_HOME" \
   "$FAKEROOT/usr/bin" "$FAKEROOT/usr/lib/systemd/system"
 printf 'installed\n' > "$STATE"
 printf 'deb example anydesk\n' > "$FAKEROOT/etc/apt/sources.list.d/anydesk.list"
@@ -81,7 +86,7 @@ EOF
 cat > "$FAKEBIN/getent" <<'EOF'
 #!/usr/bin/env bash
 case "${2:-}" in
-  alice) printf 'alice:x:1000:1000::/home/alice:/bin/bash\n';;
+  "$SAFE_TEST_ALICE") printf '%s:x:1000:1000::%s:/bin/bash\n' "$SAFE_TEST_ALICE" "$SAFE_TEST_ALICE_HOME";;
   root) printf 'root:x:0:0::/root:/bin/bash\n';;
   "$SAFE_TEST_REAL_USER") printf '%s:x:%s:%s::%s:/bin/bash\n' "$SAFE_TEST_REAL_USER" "$SAFE_TEST_REAL_UID" "$SAFE_TEST_REAL_UID" "${SAFE_TEST_SPOOF_HOME:-$SAFE_TEST_REAL_HOME}";;
   *) exit 2;;
@@ -108,6 +113,8 @@ export SAFE_UNINSTALL_ROOT_PREFIX="$FAKEROOT"
 export SAFE_TEST_REAL_UID="$REAL_UID"
 export SAFE_TEST_REAL_USER="$REAL_USER"
 export SAFE_TEST_REAL_HOME="$REAL_HOME"
+export SAFE_TEST_ALICE="$TEST_ALICE"
+export SAFE_TEST_ALICE_HOME="$TEST_ALICE_HOME"
 export SAFE_TEST_STATE="$STATE"
 export SAFE_TEST_MUTATIONS="$MUTATIONS"
 export SAFE_TEST_TRASH="$TMP/trash"
@@ -135,10 +142,10 @@ if grep -F 'safe-uninstall inspect anydesk' "$TMP/inspect-1"; then fail 'inspect
 assert_no_mutations
 
 printf '%s\n' 'TEST: purge preview is complete and read-only'
-"$TOOL" purge anydesk --target-user alice > "$TMP/plan"
+"$TOOL" purge anydesk --target-user "$TEST_ALICE" > "$TMP/plan"
 assert_contains "$TMP/plan" 'stop and disable service: anydesk.service'
 assert_contains "$TMP/plan" 'terminate exact process name: anydesk'
-assert_contains "$TMP/plan" '/home/alice/.config/anydesk'
+assert_contains "$TMP/plan" "$TEST_ALICE_HOME/.config/anydesk"
 assert_contains "$TMP/plan" 'do not run apt autoremove'
 assert_no_mutations
 
@@ -156,7 +163,7 @@ if grep -F '/tmp/spoofed-home' "$TMP/trusted-home-plan"; then fail 'production h
 assert_no_mutations
 
 printf '%s\n' 'TEST: mutation without root is rejected before mutations'
-if SAFE_UNINSTALL_TESTING=1 SAFE_UNINSTALL_TEST_EUID=0 SUDO_USER=alice "$TOOL" purge anydesk --apply > "$TMP/nonroot" 2>&1; then fail 'non-root apply succeeded with fake id in PATH'; fi
+if SAFE_UNINSTALL_TESTING=1 SAFE_UNINSTALL_TEST_EUID=0 SUDO_USER="$TEST_ALICE" "$TOOL" purge anydesk --apply > "$TMP/nonroot" 2>&1; then fail 'non-root apply succeeded with fake id in PATH'; fi
 assert_contains "$TMP/nonroot" 'requires root privileges'
 assert_no_mutations
 
@@ -173,13 +180,13 @@ if grep -Eq '^(pkill|rm) ' "$MUTATIONS"; then fail 'generic purge made guessed m
 printf '%s\n' 'TEST: AnyDesk apply uses allowlisted mutations and SUDO_USER home'
 printf 'installed\n' > "$STATE"
 : > "$MUTATIONS"
-bash -c 'source "$1"; apply_purge anydesk anydesk /home/alice' _ "$TOOL" > "$TMP/apply"
+bash -c 'source "$1"; apply_purge anydesk anydesk "$2"' _ "$TOOL" "$TEST_ALICE_HOME" > "$TMP/apply"
 assert_contains "$MUTATIONS" 'systemctl stop anydesk.service'
 assert_contains "$MUTATIONS" 'systemctl disable anydesk.service'
 assert_contains "$MUTATIONS" 'pkill -x -- anydesk'
 assert_contains "$MUTATIONS" 'apt-get -y purge -- anydesk'
-assert_contains "$MUTATIONS" "rm -rf -- $FAKEROOT/home/alice/.config/anydesk"
-if grep -F '/home/root/' "$MUTATIONS"; then fail 'selected root home instead of SUDO_USER'; fi
+assert_contains "$MUTATIONS" "rm -rf -- ${FAKEROOT}${TEST_ALICE_HOME}/.config/anydesk"
+if grep -F "$TEST_ROOT_HOME/" "$MUTATIONS"; then fail 'selected root home instead of SUDO_USER'; fi
 while IFS= read -r mutation; do
   case "$mutation" in
     'systemctl stop anydesk.service'|\
@@ -194,10 +201,10 @@ while IFS= read -r mutation; do
     "rm -f -- $FAKEROOT/var/lib/gdm3/.anydesk"|\
     "rm -f -- $FAKEROOT/var/log/anydesk.trace"|\
     "rm -rf -- $FAKEROOT/etc/anydesk"|\
-    "rm -rf -- $FAKEROOT/home/alice/.anydesk"|\
-    "rm -rf -- $FAKEROOT/home/alice/.config/anydesk"|\
-    "rm -rf -- $FAKEROOT/home/alice/.cache/anydesk"|\
-    "rm -rf -- $FAKEROOT/home/alice/.local/share/anydesk") ;;
+    "rm -rf -- ${FAKEROOT}${TEST_ALICE_HOME}/.anydesk"|\
+    "rm -rf -- ${FAKEROOT}${TEST_ALICE_HOME}/.config/anydesk"|\
+    "rm -rf -- ${FAKEROOT}${TEST_ALICE_HOME}/.cache/anydesk"|\
+    "rm -rf -- ${FAKEROOT}${TEST_ALICE_HOME}/.local/share/anydesk") ;;
     *) fail "non-allowlisted mutation: $mutation" ;;
   esac
 done < "$MUTATIONS"
@@ -205,27 +212,27 @@ done < "$MUTATIONS"
 printf '%s\n' 'TEST: dangerous and empty removal paths are refused'
 if bash -c 'source "$1"; validate_removal_path ""' _ "$TOOL" >/dev/null 2>&1; then fail 'empty path accepted'; fi
 if bash -c 'source "$1"; validate_removal_path "/"' _ "$TOOL" >/dev/null 2>&1; then fail 'root path accepted'; fi
-if bash -c 'source "$1"; validate_removal_path "/home/alice" "/home/alice"' _ "$TOOL" >/dev/null 2>&1; then fail 'home root accepted'; fi
+if bash -c 'source "$1"; validate_removal_path "$2" "$2"' _ "$TOOL" "$TEST_ALICE_HOME" >/dev/null 2>&1; then fail 'home root accepted'; fi
 
 printf '%s\n' 'TEST: symlinked user-profile parents are refused before mutation'
-mkdir -p "$TMP/external-anydesk" "$FAKEROOT/home/alice"
-rm -rf -- "$FAKEROOT/home/alice/.config"
-ln -s -- "$TMP/external-anydesk" "$FAKEROOT/home/alice/.config"
+mkdir -p "$TMP/external-anydesk" "${FAKEROOT}${TEST_ALICE_HOME}"
+rm -rf -- "${FAKEROOT}${TEST_ALICE_HOME}/.config"
+ln -s -- "$TMP/external-anydesk" "${FAKEROOT}${TEST_ALICE_HOME}/.config"
 printf 'installed\n' > "$STATE"
 : > "$MUTATIONS"
-if bash -c 'source "$1"; apply_purge anydesk anydesk /home/alice' _ "$TOOL" > "$TMP/symlink-parent" 2>&1; then fail 'symlinked profile parent was accepted'; fi
+if bash -c 'source "$1"; apply_purge anydesk anydesk "$2"' _ "$TOOL" "$TEST_ALICE_HOME" > "$TMP/symlink-parent" 2>&1; then fail 'symlinked profile parent was accepted'; fi
 assert_contains "$TMP/symlink-parent" 'refusing symlinked parent in target-user path'
 [[ -d "$TMP/external-anydesk" ]] || fail 'external directory was deleted through symlinked parent'
 assert_no_mutations
-rm -f -- "$FAKEROOT/home/alice/.config"
-mkdir -p "$FAKEROOT/home/alice/.config/anydesk"
+rm -f -- "${FAKEROOT}${TEST_ALICE_HOME}/.config"
+mkdir -p "${FAKEROOT}${TEST_ALICE_HOME}/.config/anydesk"
 
 printf '%s\n' 'TEST: final verification detects a surviving profile path'
 mkdir -p "$FAKEROOT/etc/anydesk"
 printf 'installed\n' > "$STATE"
 : > "$MUTATIONS"
 export SAFE_TEST_KEEP_PATH="$FAKEROOT/etc/anydesk"
-if bash -c 'source "$1"; apply_purge anydesk anydesk /home/alice' _ "$TOOL" > "$TMP/survivor" 2>&1; then fail 'surviving path was not fatal'; fi
+if bash -c 'source "$1"; apply_purge anydesk anydesk "$2"' _ "$TOOL" "$TEST_ALICE_HOME" > "$TMP/survivor" 2>&1; then fail 'surviving path was not fatal'; fi
 assert_contains "$TMP/survivor" 'VERIFY FAIL: path remains: /etc/anydesk'
 unset SAFE_TEST_KEEP_PATH
 
