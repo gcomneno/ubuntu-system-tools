@@ -48,6 +48,25 @@ documentation-only changes. Before merging into `main`, wait for all four jobs
 to pass: `pre-commit`, `ShellCheck`, `make check (ubuntu 22.04)`, and
 `make check (ubuntu 24.04)`.
 
+### CI tool versions
+
+The CI workflow runs with a read-only repository token and does not persist
+checkout credentials. External Actions are pinned to full upstream commits;
+their adjacent comments identify the corresponding releases.
+
+Pre-commit's direct version is fixed in
+[`.github/requirements/pre-commit.txt`](.github/requirements/pre-commit.txt)
+and printed by CI. Review updates to that requirement in a PR that passes
+all four checks. This pins the direct tool, not its transitive dependencies
+or the GitHub-hosted runner image. CI reports ripgrep availability before
+running the unchanged `no-leaks` hook; a missing tool is visible as a warning.
+
+ShellCheck stays on the lint runner's Ubuntu APT channel so it follows the
+distribution's package updates. That version is intentionally not pinned;
+CI logs the installed Debian package version and the tool version, so a
+lint change can be traced to the runner package. The separate `make check`
+jobs still exercise Ubuntu 22.04 and 24.04.
+
 ## Reporting issues
 Use GitHub Issues for bugs and feature requests.
 
