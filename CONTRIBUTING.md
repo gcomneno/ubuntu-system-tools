@@ -39,14 +39,14 @@ Deterministic output when possible (especially for --json).
 Prefer small patches over refactors.
 
 ## Pull requests
-Before opening a PR:
-```
-run pre-commit run -a
-```
+- Keep changes focused (one feature or fix at a time).
+- Update the README or other relevant documentation when behavior changes.
+- Before opening a PR, run the local checks above and `make check`.
 
-keep changes focused (one feature/fix at a time)
-
-update docs if behavior changes (README / docs)
+The [CI workflow](.github/workflows/ci.yml) runs on every pull request, including
+documentation-only changes. Before merging into `main`, wait for all four jobs
+to pass: `pre-commit`, `ShellCheck`, `make check (ubuntu 22.04)`, and
+`make check (ubuntu 24.04)`.
 
 ## Reporting issues
 Use GitHub Issues for bugs and feature requests.
