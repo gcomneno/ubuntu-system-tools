@@ -2,6 +2,8 @@
 
 [English](README.md) | **Italiano**
 
+Questa pagina è una traduzione della fonte inglese. Vedi il [contratto di localizzazione](docs/localization.md).
+
 Una raccolta di utility di sistema conservative per Ubuntu e Linux.
 
 Il progetto privilegia strumenti piccoli, componibili e prevedibili, con dipendenze minime e comportamento CLI stabile.

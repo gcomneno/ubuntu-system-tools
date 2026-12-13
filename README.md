@@ -2,6 +2,8 @@
 
 **English** | [Italiano](README.it.md)
 
+English is the canonical source. See the [localization contract](docs/localization.md).
+
 A small collection of **paranoid, safety-first system utilities**
 for Ubuntu and Linux.
 
