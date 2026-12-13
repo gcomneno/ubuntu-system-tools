@@ -159,5 +159,6 @@ check:
 	tests/selftest_security_clamav_scan.sh
 	tests/selftest_audio_transcribe.sh
 	tests/selftest_weekly_health.sh
+	bash tests/selftest_who_uses_help.sh
 	tests/selftest_install.sh
 	bash tests/selftest_release_package.sh

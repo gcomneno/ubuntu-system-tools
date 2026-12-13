@@ -122,6 +122,54 @@ EXIT CODES
 USAGE
 }
 
+# Keep locale selection out of usage errors and the scan output paths.
+show_help() {
+  case "${WHO_USES_HELP_LANGUAGE:-en}" in
+    en) usage ;;
+    it)
+      cat <<'USAGE_IT'
+NOME
+  who-uses - ricerca sicura, in sola lettura, di riferimenti a un termine (progetti e istantanee di sistema facoltative)
+
+SINTASSI
+  who-uses scan <term> [options]
+
+COMANDI
+  scan               Cerca <term> nei progetti e, facoltativamente, nel sistema
+
+OPZIONI
+  --deps-only        Cerca solo nei file delle dipendenze (pyproject.toml, requirements*.txt, package*.json, file di lock)
+  --include-venv     Includi le directory tipiche degli ambienti virtuali (altrimenti escluse)
+  --no-projects      Escludi la ricerca nei progetti
+  --no-system        Escludi la ricerca nelle istantanee di sistema
+  --projects-only    Alias di --no-system
+  --summary          Riepilogo compatto, privo di dati sensibili
+  --json             Output JSON (v1): solo progetti, privo di dati sensibili, deterministico
+  --fixed            Interpreta <term> come testo letterale (non come espressione regolare)
+  --case-sensitive   Distingui sempre maiuscole e minuscole
+  --fail-on-hit      Esci con codice 1 se trovi almeno una corrispondenza (output testuale)
+  --help-md          Mostra la guida Markdown incorporata ed esci
+  -h, --help         Mostra questa guida ed esci
+
+AMBIENTE (facoltativo)
+  PROJECTS_DIR       Predefinito: $HOME/Progetti
+  TOWER_BASE         Predefinito: $HOME/Documents/tower-notes
+  LOG_DIR            Predefinito: $TOWER_BASE/tower/logs
+
+CODICI DI USCITA
+  0  Operazione riuscita (in --json: nessuna corrispondenza)
+  1  Corrispondenze trovate (in --json o con --fail-on-hit)
+  2  Errore di utilizzo o operativo
+
+USAGE_IT
+      ;;
+    *)
+      printf '%s\n' 'Unsupported help language; showing English (en).' >&2
+      usage
+      ;;
+  esac
+}
+
 print_help_md() {
   # Prints the embedded Markdown documentation block at the top of this script.
   # Source-of-truth: the here-doc between ": <<'WHO_USES_MD'" and "WHO_USES_MD".
@@ -140,7 +188,8 @@ need_cmd(){ command -v "$1" >/dev/null 2>&1 || die "comando mancante: $1"; }
 # Global help flags (must work even without subcommands)
 case "${1:-}" in
   --help-md) print_help_md; exit 0 ;;
-  -h|--help|help|"") usage; [[ "${1:-}" == "" ]] && exit 2 || exit 0 ;;
+  -h|--help|help) show_help; exit 0 ;;
+  "") usage; exit 2 ;;
 esac
 
 CMD="${1:-}"
@@ -175,7 +224,7 @@ while [[ $# -gt 0 ]]; do
     --case-sensitive) CASE_SENSITIVE=1; shift;;
     --fail-on-hit) FAIL_ON_HIT=1; shift;;
     --help-md) print_help_md; exit 0;;
-    -h|--help) usage; exit 0;;
+    -h|--help) show_help; exit 0;;
     *) die "argomento sconosciuto: $1";;
   esac
 done
