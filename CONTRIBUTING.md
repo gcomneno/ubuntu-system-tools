@@ -58,8 +58,9 @@ Pre-commit's direct version is fixed in
 [`.github/requirements/pre-commit.txt`](.github/requirements/pre-commit.txt)
 and printed by CI. Review updates to that requirement in a PR that passes
 all four checks. This pins the direct tool, not its transitive dependencies
-or the GitHub-hosted runner image. CI reports ripgrep availability before
-running the unchanged `no-leaks` hook; a missing tool is visible as a warning.
+or the GitHub-hosted runner image. CI also reports GNU grep's version and
+checks that the `no-leaks` hook fails closed on missing tools or scan errors.
+The hook reports matched file names without printing the matching content.
 
 ShellCheck stays on the lint runner's Ubuntu APT channel so it follows the
 distribution's package updates. That version is intentionally not pinned;

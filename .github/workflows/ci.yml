@@ -28,13 +28,10 @@ jobs:
           python -m pip install --disable-pip-version-check -r .github/requirements/pre-commit.txt
           pre-commit --version
 
-      - name: Report ripgrep for the no-leaks hook
+      - name: Verify the no-leaks scanner
         run: |
-          if command -v rg >/dev/null 2>&1 && rg --version; then
-            :
-          else
-            printf '%s\n' '::warning::ripgrep is unavailable; the no-leaks hook cannot be certified.'
-          fi
+          grep --version
+          bash tests/selftest_no_leaks.sh
 
       - name: Run pre-commit
         run: pre-commit run --all-files
