@@ -36,7 +36,8 @@ fail() {
   exit 2
 }
 
-# shellcheck disable=SC2317
+# Invoked by the EXIT trap below.
+# shellcheck disable=SC2317,SC2329
 cleanup() {
   if [[ -n "${CURRENT_PID:-}" ]] && kill -0 "$CURRENT_PID" 2>/dev/null; then
     kill -TERM "$CURRENT_PID" 2>/dev/null || true
@@ -61,7 +62,8 @@ cleanup() {
   fi
 }
 
-# shellcheck disable=SC2317
+# Invoked by the INT and TERM traps below.
+# shellcheck disable=SC2317,SC2329
 handle_signal() {
   local signal_name="$1"
   local exit_code="$2"
