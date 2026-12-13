@@ -345,6 +345,9 @@ checkpoint or operational failure.
 
 Find where a package, dependency, binary or identifier is referenced.
 
+For Italian terminal help, run `WHO_USES_HELP_LANGUAGE=it who-uses --help`.
+The setting affects explicit terminal help only, not scans, JSON, or exit codes.
+
 Features:
 
 -   project scanning

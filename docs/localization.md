@@ -1,6 +1,6 @@
 # Localization contract
 
-This is the initial documentation and acceptance slice for [issue #48](https://github.com/gcomneno/ubuntu-system-tools/issues/48). It does not change any command, install a provider, or introduce a language option.
+Localization is tracked in [issue #48](https://github.com/gcomneno/ubuntu-system-tools/issues/48). The only implemented pilot is explicit terminal help for `who-uses`; it does not install or call a provider.
 
 ## Source and derived material
 
@@ -22,12 +22,18 @@ English (`en`) is canonical. Italian documentation is a derived presentation; if
 
 ## CLI pilot contract
 
+Use `WHO_USES_HELP_LANGUAGE=it who-uses --help` for Italian terminal help.
+Unset or empty selects English; `en` also selects English. An unsupported
+value shows English and a notice on stderr for explicit terminal help only.
+The `help`, `-h` and `scan <term> --help` aliases follow the same rule.
+Markdown help, implicit usage errors, and all scan output are unchanged.
+
 Do not reuse `audio-transcribe --language CODE`: it selects the audio transcription language (`auto` delegates detection), not the language of help or output labels. This option, default and meaning stay unchanged in every locale.
 
-Qualify any future CLI selector first on a bounded `who-uses` help-only slice. Installation, scan semantics and output are out of scope. Use fixture directories and a fake or isolated scan source, never personal directories. Compare default/English/Italian/fallback settings:
+The pilot is qualified using fixture directories and a fake or isolated scan source, never personal directories. Installation, scan semantics and output are out of scope. Compare default, explicit English, Italian and fallback settings:
 
 - Help exits successfully and renders known catalog text; missing Italian entries visibly fall back to English in help.
 - Run a fixed corpus with one dependency hit, no hit and an invalid pattern or scan failure. Compare `scan --json` stdout byte for byte, including error payloads; compare stderr and exit statuses (1, 0 and 2 respectively).
 - Confirm identical default behavior for existing invocations and require no network or AI provider.
 
-There is no new presentation selector or localized GUI in this slice. A future GUI should use the same presentation-only semantics.
+There is no global presentation selector or localized GUI. A future GUI should use the same presentation-only semantics.
